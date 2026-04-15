@@ -1,0 +1,10 @@
+venv/
+__pycache__/
+*.pyc
+*.parquet
+*.pt
+*.pkl
+*.csv
+.env
+*.log
+.DS_Store

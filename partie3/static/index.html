@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoLifeCLEF 2025 — Explorer</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- MarkerCluster -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════ HEADER ═══════════════════════════════════ -->
+<header class="header">
+  <div class="header-brand">
+    <span class="brand-icon">🌿</span>
+    <div>
+      <div class="brand-name">GeoLifeCLEF 2025</div>
+      <div class="brand-sub">ModelV12 · EfficientNet-B0 + TCN + TabEncoder</div>
+    </div>
+  </div>
+
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="map">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      Exploration
+    </button>
+    <button class="tab-btn" data-tab="chat">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
+      Assistant IA
+    </button>
+  </nav>
+
+  <div class="header-meta">
+    <span class="badge badge-green">Val F1 · 0.32</span>
+    <span class="badge badge-blue">5 016 espèces</span>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════ MAP TAB ═══════════════════════════════════ -->
+<div id="tab-map" class="tab-content active">
+
+  <!-- Stats bar -->
+  <div class="stats-bar">
+    <div class="stat-card" id="stat-surveys">
+      <div class="stat-value">—</div>
+      <div class="stat-label">Surveys val</div>
+    </div>
+    <div class="stat-card" id="stat-f1">
+      <div class="stat-value">—</div>
+      <div class="stat-label">F1 moyen</div>
+    </div>
+    <div class="stat-card" id="stat-countries">
+      <div class="stat-value">—</div>
+      <div class="stat-label">Pays</div>
+    </div>
+    <div class="stat-card" id="stat-best">
+      <div class="stat-value">—</div>
+      <div class="stat-label">Meilleure région</div>
+    </div>
+  </div>
+
+  <!-- Map layout -->
+  <div class="map-layout">
+
+    <!-- Sidebar -->
+    <aside class="map-sidebar">
+
+      <!-- Filters -->
+      <div class="sidebar-section">
+        <div class="section-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2a1 1 0 01-.293.707l-6.414 6.414A1 1 0 0014 13.828V19a1 1 0 01-.553.894l-4 2A1 1 0 018 21v-7.172a1 1 0 00-.293-.707L1.293 6.707A1 1 0 011 6V4z"/></svg>
+          Filtres
+        </div>
+
+        <label class="filter-label">Région</label>
+        <select id="filter-region" class="filter-select">
+          <option value="">Toutes les régions</option>
+        </select>
+
+        <label class="filter-label">Pays</label>
+        <select id="filter-country" class="filter-select">
+          <option value="">Tous les pays</option>
+        </select>
+
+        <label class="filter-label">
+          F1 minimum : <span id="f1-min-val">0.00</span>
+        </label>
+        <input type="range" id="filter-f1-min" class="filter-slider" min="0" max="1" step="0.01" value="0" />
+
+        <label class="filter-label">
+          F1 maximum : <span id="f1-max-val">1.00</span>
+        </label>
+        <input type="range" id="filter-f1-max" class="filter-slider" min="0" max="1" step="0.01" value="1" />
+
+        <button id="btn-apply-filters" class="btn-primary btn-full">Appliquer</button>
+        <button id="btn-reset-filters" class="btn-ghost btn-full">Réinitialiser</button>
+      </div>
+
+      <!-- Legend -->
+      <div class="sidebar-section">
+        <div class="section-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          Légende F1 score
+        </div>
+        <div class="legend">
+          <div class="legend-bar"></div>
+          <div class="legend-labels">
+            <span>0.0</span><span>0.25</span><span>0.5</span><span>0.75</span><span>1.0</span>
+          </div>
+          <div class="legend-row">
+            <div class="legend-dot" style="background:hsl(0,70%,50%)"></div><span>Difficile</span>
+            <div class="legend-dot" style="background:hsl(120,70%,40%);margin-left:auto"></div><span>Excellent</span>
+          </div>
+        </div>
+        <div id="map-count" class="map-count">Chargement…</div>
+      </div>
+
+      <!-- Survey detail panel -->
+      <div id="survey-detail" class="sidebar-section survey-detail hidden">
+        <div class="section-title">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Détail du survey
+        </div>
+        <div id="detail-content">
+          <div class="skeleton-block"></div>
+          <div class="skeleton-block short"></div>
+        </div>
+        <button id="btn-ask-survey" class="btn-primary btn-full" style="margin-top:12px">
+          Analyser avec l'IA →
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- Map -->
+    <div class="map-wrapper">
+      <div id="map"></div>
+      <div id="map-loader" class="map-loader">
+        <div class="spinner"></div>
+        <span>Chargement des données…</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════ CHAT TAB ═══════════════════════════════════ -->
+<div id="tab-chat" class="tab-content">
+  <div class="chat-layout">
+
+    <!-- Suggestions sidebar -->
+    <aside class="chat-sidebar">
+      <div class="section-title" style="padding:0 0 12px">Questions suggérées</div>
+      <div class="suggestions">
+        <button class="suggestion-chip" data-q="Quel est le F1 moyen du modèle sur tout le val set ?">
+          📊 Performances globales
+        </button>
+        <button class="suggestion-chip" data-q="Quelles espèces y a-t-il autour de lat=43.6, lon=3.8 ?">
+          📍 Espèces autour de moi
+        </button>
+        <button class="suggestion-chip" data-q="Quels sont les 5 sites les plus difficiles en zone ALPINE ?">
+          🏔️ Sites difficiles ALPINE
+        </button>
+        <button class="suggestion-chip" data-q="Quelle modalité est la plus importante pour les prédictions ?">
+          🛰️ Importance des modalités
+        </button>
+        <button class="suggestion-chip" data-q="Compare les performances entre MEDITERRANEAN et CONTINENTAL">
+          🗺️ Comparaison régionale
+        </button>
+        <button class="suggestion-chip" data-q="Quels sont les surveys les plus incertains ?">
+          ❓ Surveys incertains
+        </button>
+      </div>
+
+      <div class="chat-info">
+        <div class="info-row">
+          <span class="info-dot"></span>
+          <span id="provider-label">Connexion…</span>
+        </div>
+        <div class="info-row">
+          <span>20 259 surveys</span>
+        </div>
+        <div class="info-row">
+          <span>7 outils MCP</span>
+        </div>
+        <div class="info-row">
+          <span>5 skills actifs</span>
+        </div>
+      </div>
+
+      <button id="btn-reset-chat" class="btn-ghost btn-full" style="margin-top:auto">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+        Nouvelle conversation
+      </button>
+    </aside>
+
+    <!-- Chat main -->
+    <div class="chat-main">
+      <div id="messages" class="messages">
+
+        <!-- Welcome message -->
+        <div class="message message-agent" id="welcome-msg">
+          <div class="message-avatar">🌿</div>
+          <div class="message-body">
+            <div class="message-sender">Assistant GeoLifeCLEF</div>
+            <div class="message-content">
+              Bonjour ! Je suis votre assistant expert en biodiversité et machine learning.<br><br>
+              Je peux analyser les performances du modèle ModelV12 sur les <strong>20 259 surveys</strong> européens, expliquer les prédictions d'espèces et identifier les zones géographiques difficiles.<br><br>
+              Posez votre question ou choisissez une suggestion à gauche.
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Input area -->
+      <div class="chat-input-area">
+        <div class="input-wrapper">
+          <textarea
+            id="chat-input"
+            class="chat-textarea"
+            placeholder="Posez votre question sur le modèle ou les espèces…"
+            rows="1"
+          ></textarea>
+          <button id="btn-send" class="btn-send" title="Envoyer">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+        <div class="input-hint">Entrée pour envoyer · Shift+Entrée pour nouvelle ligne</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="map.js"></script>
+<script src="chat.js"></script>
+<script>
+  // Tab navigation
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      if (tab === 'map' && window.mapInstance) window.mapInstance.invalidateSize();
+    });
+  });
+</script>
+
+</body>
+</html>
